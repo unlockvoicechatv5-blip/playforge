@@ -37,6 +37,8 @@ jobs:
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
+      - name: Rename Android package
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk playforge-debug.apk
       - name: Package web version
         run: zip -r playforge-web.zip index.html styles.css app.js manifest.json sw.js
       - name: Publish latest downloads
@@ -49,7 +51,7 @@ jobs:
             Download playforge-debug.apk to install on Android, or playforge-web.zip for the web source.
             Android may ask you to approve installing an app from this source.
             This is a debug build, not a Play Store production-signed release.
-          artifacts: android/app/build/outputs/apk/debug/app-debug.apk,playforge-web.zip
+          artifacts: playforge-debug.apk,playforge-web.zip
           artifactContentType: application/octet-stream
           allowUpdates: true
           removeArtifacts: true
