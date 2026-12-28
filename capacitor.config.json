@@ -1,6 +1,5 @@
 {
   "appId": "com.playforge.app",
   "appName": "PlayForge",
-  "webDir": ".",
-  "bundledWebRuntime": false
+  "webDir": "www"
 }
