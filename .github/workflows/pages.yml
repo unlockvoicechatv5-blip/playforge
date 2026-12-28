@@ -1,4 +1,4 @@
-name: Build and publish PlayForge download
+name: Build and publish PlayForge Android app
 on:
   push:
     branches: [main]
@@ -9,25 +9,48 @@ concurrency:
   group: playforge-release
   cancel-in-progress: true
 jobs:
-  package:
+  android:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Package PlayForge web app
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install dependencies
+        run: npm install
+      - name: Generate Android project
+        run: npx cap add android
+      - name: Sync web app
+        run: npx cap sync android
+      - name: Build installable debug APK
         run: |
-          mkdir -p release
-          zip -r release/playforge-web.zip index.html styles.css app.js manifest.json sw.js README.md
-      - name: Publish latest downloadable release
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+      - name: Package web version
+        run: zip -r playforge-web.zip index.html styles.css app.js manifest.json sw.js
+      - name: Publish latest downloads
         uses: ncipollo/release-action@v1
         with:
           tag: latest
-          name: PlayForge — Latest build
+          name: PlayForge — Latest Android build
           body: |
-            Latest automatically packaged PlayForge web app.
-            Download playforge-web.zip, extract it, and open index.html, or host the files on an HTTPS static host.
-            This is a web/PWA package, not an Android APK.
-          artifacts: release/playforge-web.zip
+            Automatically built PlayForge Android debug APK and web package.
+            Download playforge-debug.apk to install on Android, or playforge-web.zip for the web source.
+            Android may ask you to approve installing an app from this source.
+            This is a debug build, not a Play Store production-signed release.
+          artifacts: android/app/build/outputs/apk/debug/app-debug.apk,playforge-web.zip
+          artifactContentType: application/octet-stream
           allowUpdates: true
           removeArtifacts: true
           replacesArtifacts: true
