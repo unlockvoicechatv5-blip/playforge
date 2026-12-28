@@ -1,30 +1,35 @@
-name: Deploy PlayForge to GitHub Pages
+name: Build and publish PlayForge download
 on:
   push:
     branches: [main]
   workflow_dispatch:
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write
 concurrency:
-  group: pages
+  group: playforge-release
   cancel-in-progress: true
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  package:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Configure Pages
-        uses: actions/configure-pages@v5
-      - name: Upload site
-        uses: actions/upload-pages-artifact@v3
+      - name: Package PlayForge web app
+        run: |
+          mkdir -p release
+          zip -r release/playforge-web.zip index.html styles.css app.js manifest.json sw.js README.md
+      - name: Publish latest downloadable release
+        uses: ncipollo/release-action@v1
         with:
-          path: .
-      - name: Deploy
-        id: deployment
-        uses: actions/deploy-pages@v4
+          tag: latest
+          name: PlayForge — Latest build
+          body: |
+            Latest automatically packaged PlayForge web app.
+            Download playforge-web.zip, extract it, and open index.html, or host the files on an HTTPS static host.
+            This is a web/PWA package, not an Android APK.
+          artifacts: release/playforge-web.zip
+          allowUpdates: true
+          removeArtifacts: true
+          replacesArtifacts: true
+          makeLatest: true
+          token: ${{ secrets.GITHUB_TOKEN }}
